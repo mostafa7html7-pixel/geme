@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini - نسخة احترافية</title>
+    
+    <link rel="icon" href="data:,">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&display=swap');
+
+        :root {
+            --bg-main: #131314;
+            --sidebar-bg: #1e1f20;
+            --text-gray: #c4c7c5;
+            --border: #444746;
+            --hover-bg: #333537;
+            --blue: #8ab4f8;
+            --app-font-size: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Google Sans', 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: white;
+            height: 100vh;
+            display: block; /* إلغاء الـ flex لعدم وجود قائمة جانبية */
+            overflow: hidden;
+            font-size: var(--app-font-size);
+        }
+
+        /* منطقة المحتوى الرئيسي - Main Content */
+        .main {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: radial-gradient(circle at 50% -20%, var(--sidebar-bg) 0%, var(--bg-main) 80%);
+        }
+
+        .header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header .gemini-title {
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-gray);
+            cursor: pointer; /* لجعل العنوان قابل للنقر لبدء محادثة جديدة */
+            user-select: none;
+        }
+
+        /* --- Modal for Images (Lightbox) --- */
+        .image-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: zoom-out;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .image-modal.active {
+            display: flex;
+            opacity: 1;
+        }
+        .image-modal img {
+            max-width: 95%;
+            max-height: 95%;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            object-fit: contain;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .image-modal.active img { transform: scale(1); }
+
+        /* --- Mobile Responsive Styles --- */
+        @media (max-width: 768px) {
+            .web-frame { padding: 0 12px; } /* تحسين الحواف للموبايل */
+            .input-area { padding: 10px 15px; }
+            .message .bubble { max-width: 90%; }
+            /* Hide new chat text on very small screens if needed, but flex handles it */
+        }
+
+        /* --- New Styles for Professional Content Display --- */
+
+        .web-frame {
+            width: 100%; /* جعل الإطار يأخذ كامل العرض ليلتصق الاسكرول بالحافة */
+            padding: 0 40px; /* Add horizontal padding */
+            overflow-y: auto; /* Allow content to scroll */
+            direction: rtl; /* وضع شريط التمرير على اليسار */
+        }
+        
+        /* Scroll behavior */
+        .web-frame { scroll-behavior: smooth; }
+
+        /* Custom Scrollbar */
+        .web-frame::-webkit-scrollbar { width: 12px; }
+        .web-frame::-webkit-scrollbar-track { background: var(--bg-main); }
+        .web-frame::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #4285f4, #9b72cb, #d96570);
+            border-radius: 6px;
+            border: 3px solid var(--bg-main);
+            box-shadow: 0 0 8px rgba(138, 180, 248, 0.6); /* Neon Glow */
+        }
+        .web-frame::-webkit-scrollbar-thumb:hover { box-shadow: 0 0 12px rgba(138, 180, 248, 0.9); }
+
+        .content-display {
+            max-width: 850px; /* For better readability */
+            margin: 0 auto;
+            padding: 20px 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Welcome Message & Status Messages */
+        .status-message {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-gray);
+            display: flex; /* Ensure flex is active for centering */
+            animation: fadeIn 0.5s ease;
+        }
+        .status-message img { margin-bottom: 24px; opacity: 0.5; }
+        .status-message h2 { font-size: 32px; margin-bottom: 8px; color: #e8eaed; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* تأثير تكبير الأيقونة - Icon Zoom Animation */
+        @keyframes scaleUp {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .status-message svg { animation: scaleUp 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        /* نص المطور - Developer Credit */
+        .dev-credit {
+            margin-top: 40px;
+            font-size: 14px;
+            color: #5f6368;
+            font-weight: 500;
+            opacity: 0;
+            animation: fadeIn 1s ease 0.8s forwards; /* يظهر بتأخير بعد الأيقونة */
+        }
+
+        /* Loader Animation */
+        .loading-skeleton {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .skeleton-line {
+            height: 16px;
+            background: linear-gradient(90deg, #1e1f20 25%, #2d2e30 50%, #1e1f20 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+        .skeleton-line:nth-child(1) { width: 70%; }
+        .skeleton-line:nth-child(2) { width: 90%; }
+        .skeleton-line:nth-child(3) { width: 60%; }
+
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* Chat Message Styles */
+        .message-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding-bottom: 40px;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            line-height: 1.6;
+            font-size: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.user .bubble {
+            background-color: #282a2c;
+            color: #e3e3e3;
+            padding: 10px 20px;
+            border-radius: 20px 4px 20px 20px;
+            max-width: 80%;
+        }
+
+        .message.model {
+            align-items: flex-start;
+        }
+
+        .model-icon {
+            min-width: 30px;
+            width: 30px;
+            height: 30px;
+            margin-top: 4px;
+        }
+
+        .message.model .text-content {
+            color: var(--text-gray);
+            flex: 1;
+            overflow-wrap: break-word;
+        }
+
+        /* Styles for Fetched Wikipedia Content */
+        .wiki-content h2, .wiki-content h3 {
+            color: #e8eaed;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            font-weight: 500;
+            font-size: 18px;
+        }
+        .wiki-content p { margin-bottom: 16px; }
+        .wiki-content a { color: var(--blue); text-decoration: none; }
+        .wiki-content a:hover { text-decoration: underline; }
+
+        /* --- Result Containers (New Professional Layout) --- */
+        .result-section {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .images-container {
+            background: #1e1f20;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+        }
+        .text-container {
+            background: #1e1f20;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+            line-height: 1.8;
+            overflow-wrap: break-word; /* منع النص من الخروج عن الحاوية */
+            word-break: break-word;
+        }
+        .section-label {
+            font-size: 14px;
+            color: var(--text-gray);
+            margin-bottom: 16px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #333537;
+            padding-bottom: 10px;
+        }
+
+        /* --- Google-Style Image Grid --- */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); /* تصغير العرض ليتناسب مع شاشات الموبايل */
+            gap: 12px;
+        }
+        .image-grid img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 12px;
+            cursor: zoom-in;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: #1e1f20;
+        }
+        .image-grid img:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            z-index: 1;
+        }
+
+        /* --- تنسيقات الصور الاحترافية الجديدة --- */
+        .wiki-content .thumb {
+            display: block; /* إظهار الصور */
+            margin: 24px auto;
+            max-width: 100%;
+            width: fit-content;
+            background: #1e1f20;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        
+        .wiki-content .thumbinner {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            width: auto !important;
+            text-align: center;
+        }
+
+        .wiki-content img {
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto;
+            display: block;
+            cursor: zoom-in;
+        }
+        .wiki-content .thumbcaption { 
+            font-size: 13px; 
+            color: #9aa0a6; 
+            margin-top: 10px; 
+            padding-top: 8px;
+            border-top: 1px solid #333537;
+            text-align: right;
+        }
+        
+        /* Hide clutter from Wikipedia to make it look like AI generation */
+        .wiki-content .mw-editsection, 
+        .wiki-content .reference, 
+        .wiki-content .infobox, 
+        .wiki-content .toc, 
+        .wiki-content table {
+            display: none !important;
+        }
+
+        /* Message Footer (Copy Button, etc) */
+        .message-footer {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 10px;
+        }
+
+        .action-btn {
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            color: var(--text-gray);
+            transition: background 0.2s, color 0.2s;
+        }
+        .action-btn:hover { background: #333537; color: #e3e3e3; }
+
+        /* زر الذهاب لجوجل */
+        .google-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+            padding: 10px 24px;
+            background: #303134;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            color: #8ab4f8;
+            text-decoration: none;
+            font-size: 14px;
+            transition: background 0.2s;
+            width: fit-content;
+        }
+        .google-link-btn:hover { background: #3c4043; }
+
+        /* حاوية الموقع المضمن - Iframe Container */
+        .container-wrapper {
+            flex: 1;
+            padding: 0; /* إزالة الحواف الجانبية */
+            display: flex;
+            justify-content: center;
+            overflow: hidden; /* Hide main container scroll, child will scroll */
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* شريط الإدخال السفلي - Input Bar */
+        .footer-input {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .input-area {
+            width: 100%;
+            max-width: 820px;
+            background: #1e1f20;
+            border-radius: 32px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.3s;
+        }
+
+        .input-area:focus-within { background: #282a2c; }
+
+        .input-area input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 16px;
+        }
+
+        .input-icons {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .icon-btn:hover { opacity: 1; }
+
+        /* تنسيق زر توفير البيانات عند التفعيل */
+        .icon-btn.active {
+            fill: #4caf50; /* لون أخضر عند التفعيل */
+            opacity: 1;
+        }
+
+        .disclaimer {
+            font-size: 12px;
+            color: var(--text-gray);
+            margin-top: 12px;
+        }
+
+        /* --- Settings Modal --- */
+        .settings-btn-header {
+            cursor: pointer;
+            color: var(--text-gray);
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+        .settings-btn-header:hover { background: var(--hover-bg); }
+
+        .settings-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        .settings-modal.active { display: flex; animation: fadeIn 0.2s; }
+        
+        .settings-content {
+            background: #1e1f20;
+            padding: 24px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+        .settings-header h3 { color: #e3e3e3; margin: 0; font-size: 20px; }
+        .close-settings { font-size: 28px; cursor: pointer; color: var(--text-gray); line-height: 1; }
+        
+        .setting-group { margin-bottom: 24px; }
+        .setting-group label { display: block; margin-bottom: 12px; color: #e3e3e3; font-weight: 500; }
+        
+        .font-controls {
+            display: flex; align-items: center; gap: 15px; background: #131314; padding: 10px; border-radius: 12px; justify-content: center;
+        }
+        .font-controls button { background: #333537; border: none; color: white; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 18px; }
+        .font-controls button:hover { background: #444746; }
+        .font-display { min-width: 60px; text-align: center; color: var(--blue); font-weight: bold; }
+
+        .color-options { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .color-circle { width: 44px; height: 44px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.2s; position: relative; }
+        .color-circle:hover { transform: scale(1.1); }
+        .color-circle.selected { border-color: var(--blue); }
+        .color-circle.selected::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 14px; text-shadow: 0 0 3px black; }
+    </style>
+</head>
+<body>
+
+    <div class="main">
+        <header class="header">
+            <div class="gemini-title" title="بدء محادثة جديدة">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28">
+                    <path fill="url(#gemini-gradient-header)" d="M10.87,1.86c0.23-0.81,1.38-0.81,1.61,0l1.83,6.38c0.41,1.44,1.54,2.57,2.98,2.98l6.38,1.83c0.81,0.23,0.81,1.38,0,1.61l-6.38,1.83c-1.44,0.41-2.57,1.54-2.98,2.98l-1.83,6.38c-0.23,0.81-1.38,0.81-1.61,0l-1.83-6.38c-0.41-1.44-1.54-2.57-2.98-2.98l-6.38-1.83c-0.81-0.23-0.81-1.38,0-1.61l6.38-1.83c1.44-0.41,2.57-1.54,2.98-2.98L10.87,1.86z"/>
+                    <defs>
+                        <linearGradient id="gemini-gradient-header" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4285f4"/><stop offset="50%" stop-color="#9b72cb"/><stop offset="100%" stop-color="#d96570"/></linearGradient>
+                    </defs>
+                </svg>
+                Gemini <span style="font-size: 14px; background: #333537; padding: 2px 8px; border-radius: 4px;">Advanced</span>
+            </div>
+            <div class="settings-btn-header" title="الإعدادات">
+                <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-1 13.5l103 78-110 190-119-50q-11 8-23 15t-24 12l-16 128H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm0-80q-25 0-42.5-17.5T422-480q0-25 17.5-42.5T482-540q25 0 42.5 17.5T542-480q0 25-17.5 42.5T482-420Z"/></svg>
+            </div>
+        </header>
+
+        <div class="container-wrapper">
+            <div class="web-frame">
+                <div class="content-display">
+                    <div id="welcome-screen" class="status-message">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" style="margin-bottom: 24px;">
+                            <path fill="url(#gemini-gradient-main)" d="M10.87,1.86c0.23-0.81,1.38-0.81,1.61,0l1.83,6.38c0.41,1.44,1.54,2.57,2.98,2.98l6.38,1.83c0.81,0.23,0.81,1.38,0,1.61l-6.38,1.83c-1.44,0.41-2.57,1.54-2.98,2.98l-1.83,6.38c-0.23,0.81-1.38,0.81-1.61,0l-1.83-6.38c-0.41-1.44-1.54-2.57-2.98-2.98l-6.38-1.83c-0.81-0.23-0.81-1.38,0-1.61l6.38-1.83c1.44-0.41,2.57-1.54,2.98-2.98L10.87,1.86z"/>
+                            <defs>
+                                <linearGradient id="gemini-gradient-main" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#4285f4"/><stop offset="50%" stop-color="#9b72cb"/><stop offset="100%" stop-color="#d96570"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <h2 style="background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px;">مرحباً، أنا Gemini</h2>
+                        <p style="font-size: 20px; color: #8e918f;">كيف يمكنني مساعدتك اليوم؟</p>
+                        <div class="dev-credit">برمجة وتصميم: مصطفى أبو طالب</div>
+                    </div>
+                    <div id="chat-container" class="message-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-input">
+            <div class="input-area">
+                <input type="text" placeholder="اكتب سؤالك هنا...">
+                <div class="input-icons">
+                    <svg class="icon-btn data-saver-btn" title="توفير البيانات (بدون صور)" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24" fill="#e3e3e3"><path d="M560-160v-80h104L502-402l-42 42 162 162H560Zm-296 0-56-56 712-712 56 56-712 712Zm154-154-56-56 198-198h-58v-80h194v194h-80v-58L418-314Zm-98-98v-176h176v80H378l62 62-40 40-80-6Zm268-268-60-60 212-212h120v120l-212 212h-60Z"/></svg>
+                    <svg class="icon-btn send-btn" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24" fill="#8ab4f8"><path d="M120-160v-640l760 320-760 320Zm80-120 474-200-474-200v140l240 60-240 60v140Zm0 0v-400 400Z"/></svg>
+                </div>
+            </div>
+            <p class="disclaimer">قد يعرض Gemini معلومات غير دقيقة، لذا تحقق من ردوده.</p>
+        </div>
+    </div>
+
+    <div class="image-modal">
+        <img src="" alt="Full size view">
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal" id="settings-modal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h3>المظهر والإعدادات</h3>
+                <span class="close-settings">&times;</span>
+            </div>
+            <div class="settings-body">
+                <div class="setting-group">
+                    <label>حجم الخط</label>
+                    <div class="font-controls">
+                        <button id="font-decrease">-</button>
+                        <span id="font-display" class="font-display">16px</span>
+                        <button id="font-increase">+</button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <label>لون الخلفية (السمة)</label>
+                    <div class="color-options" id="theme-colors">
+                        <!-- Colors will be generated by JS or static -->
+                        <div class="color-circle selected" style="background: #131314;" data-main="#131314" data-side="#1e1f20" title="افتراضي"></div>
+                        <div class="color-circle" style="background: #000000;" data-main="#000000" data-side="#111111" title="أسود"></div>
+                        <div class="color-circle" style="background: #0f172a;" data-main="#0f172a" data-side="#1e293b" title="أزرق داكن"></div>
+                        <div class="color-circle" style="background: #3e2723;" data-main="#3e2723" data-side="#4e342e" title="بني"></div>
+                        <div class="color-circle" style="background: #263238;" data-main="#263238" data-side="#37474f" title="أزرق رمادي"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.querySelector('.input-area input');
+        const contentDisplay = document.querySelector('.content-display');
+        const chatContainer = document.getElementById('chat-container');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const webFrame = document.querySelector('.web-frame');
+        const sendBtn = document.querySelector('.send-btn');
+        const geminiTitle = document.querySelector('.gemini-title');
+        
+        // إعدادات توفير البيانات
+        const dataSaverBtn = document.querySelector('.data-saver-btn');
+        let isDataSaver = false;
+        dataSaverBtn.addEventListener('click', () => {
+            isDataSaver = !isDataSaver;
+            dataSaverBtn.classList.toggle('active');
+        });
+        
+        // Mobile Menu & Modal Elements
+        const modal = document.querySelector('.image-modal');
+        const modalImg = modal.querySelector('img');
+
+        // New Chat Logic
+        geminiTitle.addEventListener('click', () => {
+            chatContainer.innerHTML = '';
+            welcomeScreen.style.display = 'flex';
+            searchInput.value = '';
+        });
+
+        // Modal Logic
+        modal.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        // Settings Logic
+        const settingsBtn = document.querySelector('.settings-btn-header');
+        const settingsModal = document.getElementById('settings-modal');
+        const closeSettings = document.querySelector('.close-settings');
+        const fontIncrease = document.getElementById('font-increase');
+        const fontDecrease = document.getElementById('font-decrease');
+        const fontDisplay = document.getElementById('font-display');
+        const themeColors = document.querySelectorAll('.color-circle');
+        const root = document.documentElement;
+
+        // Open/Close
+        settingsBtn.addEventListener('click', () => settingsModal.classList.add('active'));
+        closeSettings.addEventListener('click', () => settingsModal.classList.remove('active'));
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) settingsModal.classList.remove('active');
+        });
+
+        // Font Size Control
+        let currentFontSize = 16;
+        function updateFontSize(size) {
+            currentFontSize = size;
+            fontDisplay.textContent = size + 'px';
+            root.style.setProperty('--app-font-size', size + 'px');
+        }
+        fontIncrease.addEventListener('click', () => {
+            if (currentFontSize < 24) updateFontSize(currentFontSize + 1);
+        });
+        fontDecrease.addEventListener('click', () => {
+            if (currentFontSize > 12) updateFontSize(currentFontSize - 1);
+        });
+
+        // Theme Control
+        themeColors.forEach(circle => {
+            circle.addEventListener('click', () => {
+                // Remove selected class from all
+                themeColors.forEach(c => c.classList.remove('selected'));
+                // Add to clicked
+                circle.classList.add('selected');
+                
+                // Update Variables
+                const mainColor = circle.getAttribute('data-main');
+                const sideColor = circle.getAttribute('data-side');
+                
+                root.style.setProperty('--bg-main', mainColor);
+                root.style.setProperty('--sidebar-bg', sideColor);
+                
+                // Optional: Save to localStorage if needed
+            });
+        });
+
+        function appendUserMessage(text) {
+            welcomeScreen.style.display = 'none';
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message user';
+            msgDiv.innerHTML = `<div class="bubble">${text}</div>`;
+            chatContainer.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        function appendSkeleton() {
+            const id = 'skeleton-' + Date.now();
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message model';
+            msgDiv.id = id;
+            msgDiv.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="model-icon"><path fill="url(#gemini-gradient-main)" d="M10.87,1.86c0.23-0.81,1.38-0.81,1.61,0l1.83,6.38c0.41,1.44,1.54,2.57,2.98,2.98l6.38,1.83c0.81,0.23,0.81,1.38,0,1.61l-6.38,1.83c-1.44,0.41-2.57,1.54-2.98,2.98l-1.83,6.38c-0.23,0.81-1.38,0.81-1.61,0l-1.83-6.38c-0.41-1.44-1.54-2.57-2.98-2.98l-6.38-1.83c-0.81-0.23-0.81-1.38,0-1.61l6.38-1.83c1.44-0.41,2.57-1.54,2.98-2.98L10.87,1.86z"/></svg>
+                <div class="text-content" style="width: 100%">
+                    <div class="loading-skeleton">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(msgDiv);
+            scrollToBottom();
+            return id;
+        }
+
+        function updateModelMessage(id, htmlContent, isError = false) {
+            const msgDiv = document.getElementById(id);
+            const textContent = msgDiv.querySelector('.text-content');
+            
+            if (isError) {
+                textContent.innerHTML = `<p style="color: #e87c7c;">${htmlContent}</p>`;
+            } else {
+                textContent.innerHTML = `
+                    <div class="wiki-content">${htmlContent}</div>
+                    <div class="message-footer">
+                        <div class="action-btn copy-btn" title="نسخ النص">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z"/></svg>
+                        </div>
+                        <div class="action-btn" title="إعجاب">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M720-120H280v-520l280-280 50 50q7 7 11.5 19t4.5 23v14l-44 174h258q32 0 56 24t24 56v80q0 7-2 15t-4 15l-120 282q-8 20-26 33t-42 13Zm-360-80h360l120-280v-80H480l54-220-174 174v406Zm0-406v406-406Zm-80-34v80H160v360h120v80H80v-520h200Z"/></svg>
+                        </div>
+                    </div>
+                `;
+
+                // إضافة وظيفة النسخ
+                const copyBtn = textContent.querySelector('.copy-btn');
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', () => {
+                        const textToCopy = textContent.querySelector('.wiki-content').innerText;
+                        navigator.clipboard.writeText(textToCopy).then(() => {
+                            // تغيير الأيقونة مؤقتاً لتأكيد النسخ
+                            copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>`;
+                            setTimeout(() => {
+                                copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z"/></svg>`;
+                            }, 2000);
+                        });
+                    });
+                }
+            }
+            // التمرير لبداية الرسالة بدلاً من نهايتها لقراءة أفضل
+            msgDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function scrollToBottom() {
+            webFrame.scrollTop = webFrame.scrollHeight;
+        }
+
+        // --- قاعدة البيانات الخاصة (تغذية المعلومات يدوياً) ---
+        // يمكنك إضافة أي سؤال وإجابة هنا بهذا التنسيق: "كلمة من السؤال": "الإجابة"
+        const customKnowledge = {
+            "مصطفى": "مصطفى أبو طالب هو المطور العبقري الذي قام بتصميمي وبرمجتي.",
+            "افضل لغة برمجة": "لا يوجد لغة هي الأفضل مطلقاً، لكن Python و JavaScript هما الأكثر شعبية حالياً.",
+            "الذكاء الاصطناعي": "الذكاء الاصطناعي هو محاكاة لذكاء البشر بواسطة الآلات، وخاصة أنظمة الكمبيوتر.",
+            "طريقة عمل البيتزا": "المكونات: دقيق، ماء، خميرة، صلصة طماطم، جبن موتزاريلا. الطريقة: اعجن العجين، افردها، ضع الصلصة والجبن، واخبزها في فرن ساخن.",
+            "عاصمة السعودية": "الرياض هي عاصمة المملكة العربية السعودية.",
+            "عاصمة مصر": "القاهرة هي عاصمة جمهورية مصر العربية.",
+            "الاهلي": "النادي الأهلي المصري هو نادي القرن في أفريقيا وأحد أكثر الأندية تتويجاً في العالم.",
+            "ريال مدريد": "ريال مدريد هو النادي الملكي الإسباني والأكثر فوزاً بدوري أبطال أوروبا.",
+            "اغنى رجل": "إيلون ماسك وجيف بيزوس يتنافسان دائماً على هذا اللقب.",
+            "فائدة الماء": "الماء ضروري للحياة، يساعد على تنظيم حرارة الجسم ونقل العناصر الغذائية.",
+            "الشمس": "الشمس هي النجم المركزي للمجموعة الشمسية، وهي كرة ضخمة من البلازما المتوهجة تمدنا بالضوء والحرارة.",
+            "القمر": "القمر هو التابع الطبيعي الوحيد للأرض، ويدور حولها كل 27.3 يوماً، ويؤثر في ظاهرة المد والجزر.",
+            "اينشتاين": "ألبرت أينشتاين هو عالم فيزياء نظرية طور النظرية النسبية، وحصل على جائزة نوبل في الفيزياء.",
+            "الحاسوب": "الحاسوب هو جهاز إلكتروني يستقبل البيانات ويعالجها ويخرجها كمعلومات مفيدة، ويستخدم في كل المجالات الحديثة.",
+            "الانترنت": "الإنترنت هو شبكة عالمية تربط بين ملايين الأجهزة وتتيح تبادل المعلومات والاتصال الفوري.",
+            "فيسبوك": "فيسبوك هو أشهر موقع تواصل اجتماعي في العالم، أسسه مارك زوكربيرغ.",
+            "جوجل": "جوجل هي شركة تكنولوجيا عملاقة تشتهر بمحرك البحث الخاص بها ونظام أندرويد وخدمات سحابية متعددة.",
+            "البرمجة": "البرمجة هي عملية كتابة تعليمات وتوجيهات لأجهزة الحاسوب لتنفيذ مهام محددة.",
+            "اسرع حيوان": "الفهد (الشيتا) هو أسرع حيوان بري، حيث يمكنه الوصول لسرعة تزيد عن 100 كم/ساعة.",
+            "اكبر محيط": "المحيط الهادئ هو أكبر وأعمق محيط على وجه الأرض.",
+            "اطول نهر": "نهر النيل هو أطول نهر في العالم، ويمر عبر عدة دول أفريقية منها مصر والسودان.",
+            "عدد قارات العالم": "يوجد 7 قارات في العالم: آسيا، أفريقيا، أمريكا الشمالية، أمريكا الجنوبية، أنتاركتيكا، أوروبا، وأستراليا.",
+            "كم عمر الارض": "يقدر عمر الأرض بحوالي 4.54 مليار سنة.",
+            "عدد دول العالم": "يوجد حوالي 195 دولة معترف بها في العالم حالياً.",
+            "لغة القران": "اللغة العربية هي لغة القرآن الكريم.",
+            "اول خلفاء المسلمين": "أبو بكر الصديق رضي الله عنه هو أول الخلفاء الراشدين.",
+            "مكتشف امريكا": "كريستوفر كولومبوس هو الذي اكتشف الأمريكتين عام 1492م.",
+            "مخترع المصباح": "توماس إديسون هو مخترع المصباح الكهربائي المتوهج القابل للتسويق.",
+            "سرعة الضوء": "تبلغ سرعة الضوء في الفراغ حوالي 300,000 كيلومتر في الثانية.",
+            "الجاذبية": "الجاذبية هي قوة طبيعية تجذب الأشياء ذات الكتلة تجاه بعضها البعض، وهي ما يبقينا على سطح الأرض.",
+            
+            // --- معلومات عامة وثقافية ---
+            "قارات العالم": "يتكون العالم من 7 قارات: آسيا، أفريقيا، أمريكا الشمالية، أمريكا الجنوبية، أنتاركتيكا، أوروبا، وأستراليا.",
+            "المريخ": "يُعرف المريخ بـ 'الكوكب الأحمر' بسبب لون تربته، وهو رابع كواكب المجموعة الشمسية.",
+            "اول انسان في الفضاء": "أول إنسان صعد للفضاء هو رائد الفضاء السوفيتي يوري غاغارين عام 1961.",
+            "اضخم حيوان": "الحوت الأزرق هو أضخم حيوان على وجه الأرض، حيث قد يصل وزنه إلى 200 طن.",
+            
+            // --- فنون الرد والذكاء الاجتماعي ---
+            "استراتيجية BRIEF": "هي طريقة للاختصار بذكاء تعتمد على: السياق (Background)، السبب (Reason)، المعلومة (Information)، النهاية (End)، والمتابعة (Follow-up).",
+            "اسئلة محرجة": "للتعامل مع الأسئلة المحرجة: استخدم 'التحايل' بتقديم إجابة عامة لا تتناول السؤال مباشرة (مثلاً: 'أهم شيء أنني مرتاح') لتتجنب الخوض في الخصوصيات.",
+            "اتيكيت الرد": "حافظ على نبرة هادئة، واعلم أن من حقك الرفض أو تحويل مسار الحديث بذكاء دون سخرية.",
+            "لا اعرف": "كن صادقاً وشفافاً؛ فالاعتراف بعدم معرفة الإجابة يعزز الثقة ويدل على التواضع العلمي.",
+
+            // --- أدوات الذكاء الاصطناعي والتقنية ---
+            "Chatbox AI": "هو تطبيق ذكاء اصطناعي ومساعد ذكي يساعد في حل الواجبات والإجابة على استفسارات متنوعة.",
+            "SCISPACE": "أداة ذكاء اصطناعي مخصصة للبحث العلمي ومناقشة وتلخيص الأوراق العلمية.",
+            "GitHub Copilot": "أداة برمجية من GitHub تساعد المطورين في كتابة الكود عبر اقتراحات فورية ذكية.",
+            "ChatDOC": "أداة تعتمد على الذكاء الاصطناعي لتحليل الملفات والمستندات والإجابة عن أسئلة بخصوصها.",
+            
+            // >>> أضف المزيد من معلوماتك هنا <<<
+        };
+
+        // --- دالة الذكاء المحلي (حساب ومحادثة) ---
+        async function getLocalResponse(query) {
+            const text = query.toLowerCase().trim();
+
+            // 1. العمليات الحسابية
+            // تحويل الأرقام العربية المشرقية (١، ٢) إلى إنجليزية
+            let mathText = text.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+            // إزالة كلمات شائعة قد يكتبها المستخدم قبل الحساب
+            mathText = mathText.replace(/احسب|اجمع|اطرح|اضرب|اقسم|كام|يساوي|calculate|result|=/gi, '');
+            
+            // التأكد أن النص يحتوي فقط على أرقام وعمليات حسابية
+            // يجب أن يحتوي على رقم واحد وعلامة واحدة على الأقل ليعتبر مسألة رياضية
+            if (/^[\d\s\.\+\-\*\/\(\)]+$/.test(mathText) && /[\+\-\*\/]/.test(mathText)) {
+                try {
+                    // حساب النتيجة بأمان
+                    const result = new Function('return ' + mathText)();
+                    if (Number.isFinite(result)) {
+                        return `
+                            <div style="font-size: 24px; font-weight: bold; color: #8ab4f8; margin-bottom: 10px;">${result}</div>
+                            <div style="color: var(--text-gray);">ناتج العملية الحسابية: ${mathText}</div>
+                        `;
+                    }
+                } catch (e) {
+                    // إذا فشل الحساب، تجاهل الأمر وأكمل كبحث عادي
+                }
+            }
+
+            // 2. المحادثة والردود الذكية
+            if (text.match(/^(مرحبا|اهلين|هلا|السلام عليكم|hi|hello|hey)/)) 
+                return "أهلاً بك! أنا جاهز لمساعدتك في البحث عن المعلومات، الصور، أو حتى إجراء عمليات حسابية.";
+            
+            if (text.includes('من انت') || text.includes('من تكون') || text.includes('اسمك') || text.includes('who are you')) 
+                return "أنا نموذج ذكاء اصطناعي (Gemini UI) تم تطوير واجهتي بواسطة مصطفى أبو طالب لمساعدتك في الوصول للمعرفة.";
+            
+            if (text.includes('شكرا') || text.includes('تسلم')) 
+                return "على الرحب والسعة! أنا هنا في أي وقت.";
+
+            if (text.includes('عامل ايه') || text.includes('اخبارك') || text.includes('how are you')) 
+                return "أنا نظام برمجيات، لذا لا أملك مشاعر، لكني أعمل بكفاءة 100% وجاهز لمساعدتك!";
+
+            // 3. البحث في قاعدة البيانات الخاصة (المعلومات التي غذيتها له)
+            // يبحث عما إذا كان السؤال يحتوي على أي كلمة مفتاحية من القائمة
+            for (const [key, answer] of Object.entries(customKnowledge)) {
+                if (text.includes(key.toLowerCase())) {
+                    return answer;
+                }
+            }
+
+            // 4. الوقت والتاريخ
+            if (text.match(/الساعة|وقت|time|clock/)) {
+                const now = new Date();
+                return `الساعة الآن هي: <b style="color: #8ab4f8; font-size: 1.2em;">${now.toLocaleTimeString('ar-EG')}</b>`;
+            }
+
+            if (text.match(/تاريخ|date|اليوم|نهارده/)) {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                return `تاريخ اليوم هو: <b style="color: #8ab4f8; font-size: 1.2em;">${now.toLocaleDateString('ar-EG', options)}</b>`;
+            }
+            
+            // 5. أسئلة غريبة، نكات، وتفاعل ذكي
+            if (text.includes('نكتة') || text.includes('ضحكني') || text.includes('joke')) {
+                const jokes = [
+                    "مرة واحد راح يشتري ساعة لقاها غالية، اشترى خمس دقائق.",
+                    "مرة مهندس برمجة قرر يروح ينام، بس معرفش عشان السرير كان عليه Bugs.",
+                    "مرة مدرس رياضة خلف ولدين، سمى واحد 'جذر' والتاني 'تربيع'.",
+                    "ليه الكمبيوتر راح للدكتور؟ عشان كان عنده فيروس!",
+                    "واحد غبي شاف قشرة موز في الشارع، قال: يوووه هنتزحلق تاني."
+                ];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            }
+
+            if (text.includes('معنى الحياة') || text.includes('meaning of life'))
+                return "42، بحسب رواية دليل المسافر إلى المجرة. أما في الواقع، فمعنى الحياة هو ما تقرر أنت أن تفعله بها!";
+
+            if (text.includes('فضائيين') || text.includes('aliens') || text.includes('مخلوقات فضائية'))
+                return "الكون هائل جداً (يحتوي على تريليونات المجرات)، فإحصائياً احتمال وجود حياة أخرى كبير جداً، لكننا لم نتواصل معهم رسمياً بعد.";
+
+            if (text.includes('بتحبني') || text.includes('تتجوزني') || text.includes('love me'))
+                return "أنا ذكاء اصطناعي، ليس لدي قلب لأحب، لكني أقدرك جداً كمستخدم وأسعد بمساعدتك!";
+
+            if (text.includes('نصيحة') || text.includes('انصحني')) {
+                const tips = [
+                    "لا تؤجل عمل اليوم إلى الغد.",
+                    "اشرب الكثير من الماء، صحتك أهم ما تملك.",
+                    "تعلم شيئاً جديداً كل يوم، حتى لو كان صغيراً.",
+                    "كن لطيفاً مع الناس، فكل شخص يخوض معركة لا تعرف عنها شيئاً.",
+                    "احتفظ بنسخة احتياطية من ملفاتك المهمة دائماً!"
+                ];
+                return `<b>نصيحة لك:</b> ${tips[Math.floor(Math.random() * tips.length)]}`;
+            }
+
+            if (text.includes('حقيقة') || text.includes('معلومة غريبة') || text.includes('هل تعلم')) {
+                const facts = [
+                    "هل تعلم أن العسل هو الطعام الوحيد الذي لا يفسد أبداً؟",
+                    "هل تعلم أن الأخطبوط لديه ثلاثة قلوب؟",
+                    "هل تعلم أن الفراشات تتذوق الطعام بأقدامها؟",
+                    "هل تعلم أن كوكب الزهرة يدور حول نفسه عكس اتجاه دوران باقي الكواكب؟"
+                ];
+                return `<b>هل تعلم؟</b> ${facts[Math.floor(Math.random() * facts.length)]}`;
+            }
+
+            // 6. حالة الطقس
+            const weatherMatch = text.match(/(?:طقس|جو|حرارة|weather)(?:\s+في|in)?\s+([^\?\.\,]+)/i);
+            if (weatherMatch || text.match(/^طقس$|^الطقس$|^weather$/)) {
+                let city = weatherMatch ? weatherMatch[1].trim() : '';
+                // تنظيف اسم المدينة
+                city = city.replace(/[؟?]/g, '').trim();
+                
+                if (!city || city === 'الآن') return "يرجى تحديد المدينة، مثال: <b>الطقس في القاهرة</b>";
+
+                try {
+                    // جلب الإحداثيات
+                    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar&format=json`;
+                    const geoRes = await fetch(geoUrl);
+                    const geoData = await geoRes.json();
+
+                    if (!geoData.results || geoData.results.length === 0) return `عذراً، لم أتمكن من العثور على مدينة باسم "${city}".`;
+
+                    const { latitude, longitude, name, country } = geoData.results[0];
+                    // جلب الطقس
+                    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+                    const weatherRes = await fetch(weatherUrl);
+                    const weatherData = await weatherRes.json();
+
+                    const { temperature, windspeed, weathercode } = weatherData.current_weather;
+                    
+                    let condition = "صافي ☀️";
+                    if (weathercode > 1) condition = "غائم ☁️";
+                    if (weathercode > 45) condition = "ضبابي 🌫️";
+                    if (weathercode > 60) condition = "مطر 🌧️";
+                    if (weathercode > 80) condition = "عواصف ⛈️";
+
+                    return `
+                        <div style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); padding: 25px; border-radius: 20px; color: white; width: 100%; max-width: 320px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3); margin: 10px auto; border: 1px solid rgba(255,255,255,0.1);">
+                            <h2 style="margin: 0 0 10px 0; font-size: 1.4em;">${name}, ${country || ''}</h2>
+                            <div style="font-size: 4em; font-weight: 700; line-height: 1; margin: 15px 0;">${temperature}°</div>
+                            <div style="font-size: 1.5em; margin-bottom: 20px; color: #a2c2e8;">${condition}</div>
+                            <div style="display: flex; justify-content: space-around; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px;">
+                                <span>💨 الرياح: ${windspeed} km/h</span>
+                                <span>☂️ الكود: ${weathercode}</span>
+                            </div>
+                        </div>
+                    `;
+                } catch (e) {
+                    return "حدث خطأ أثناء جلب حالة الطقس. تأكد من الاتصال بالإنترنت.";
+                }
+            }
+
+            // 7. مواقيت الصلاة
+            const prayerMatch = text.match(/(?:مواقيت|اوقات|مواعيد)\s+(?:الصلاة|الاذان|صلاة)(?:\s+في|in)?\s+([^\?\.\,]+)/i);
+            if (prayerMatch || text.match(/^مواقيت الصلاة$|^اذان$|^prayer times$/)) {
+                let city = prayerMatch ? prayerMatch[1].trim() : '';
+                city = city.replace(/[؟?]/g, '').trim();
+
+                if (!city) return "يرجى تحديد المدينة، مثال: <b>مواقيت الصلاة في القاهرة</b>";
+
+                try {
+                    // جلب الإحداثيات لضمان الدقة
+                    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar&format=json`;
+                    const geoRes = await fetch(geoUrl);
+                    const geoData = await geoRes.json();
+
+                    if (!geoData.results || geoData.results.length === 0) return `عذراً، لم أتمكن من العثور على مدينة باسم "${city}".`;
+
+                    const { latitude, longitude, name, country } = geoData.results[0];
+                    
+                    // جلب المواقيت من API Aladhan
+                    const prayerUrl = `https://api.aladhan.com/v1/timings/${Math.floor(Date.now() / 1000)}?latitude=${latitude}&longitude=${longitude}`;
+                    const prayerRes = await fetch(prayerUrl);
+                    const prayerData = await prayerRes.json();
+                    
+                    const t = prayerData.data.timings;
+                    const hijri = prayerData.data.date.hijri;
+
+                    return `
+                        <div style="background: linear-gradient(135deg, #2b32b2 0%, #1488cc 100%); padding: 20px; border-radius: 16px; color: white; width: 100%; max-width: 300px; margin: 10px auto; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-align: center;">
+                            <h3 style="margin: 0 0 5px 0;">${name}</h3>
+                            <div style="font-size: 13px; opacity: 0.8; margin-bottom: 15px;">${hijri.day} ${hijri.month.ar} ${hijri.year} هـ</div>
+                            ${['Fajr|الفجر', 'Sunrise|الشروق', 'Dhuhr|الظهر', 'Asr|العصر', 'Maghrib|المغرب', 'Isha|العشاء'].map(p => {
+                                const [key, label] = p.split('|');
+                                return `<div style="display: flex; justify-content: space-between; padding: 8px; background: rgba(255,255,255,0.1); border-radius: 8px; margin-bottom: 5px;"><span>${label}</span> <strong>${t[key]}</strong></div>`;
+                            }).join('')}
+                        </div>
+                    `;
+                } catch (e) {
+                    return "حدث خطأ أثناء جلب مواقيت الصلاة.";
+                }
+            }
+
+            // 8. تحويل العملات
+            // الصيغة: 100 دولار الى ريال
+            const currencyMatch = text.match(/(\d+(?:\.\d+)?)\s*([a-zA-Z\u0600-\u06FF]+)\s*(?:إلى|الى|to|مقابل)\s*([a-zA-Z\u0600-\u06FF]+)/i);
+            if (currencyMatch && !text.includes('ساعة') && !text.includes('دقيقة')) {
+                const amount = parseFloat(currencyMatch[1]);
+                const fromStr = currencyMatch[2].trim();
+                const toStr = currencyMatch[3].trim();
+
+                const currencyMap = {
+                    'دولار': 'USD', 'usd': 'USD', '$': 'USD',
+                    'يورو': 'EUR', 'euro': 'EUR', '€': 'EUR',
+                    'ريال': 'SAR', 'sar': 'SAR', 'سعودي': 'SAR',
+                    'جنيه': 'EGP', 'egp': 'EGP', 'مصري': 'EGP',
+                    'درهم': 'AED', 'aed': 'AED', 'اماراتي': 'AED',
+                    'دينار': 'KWD', 'kwd': 'KWD', 'كويتي': 'KWD',
+                    'سترليني': 'GBP', 'gbp': 'GBP', 'باوند': 'GBP'
+                };
+
+                const getCode = (str) => {
+                    for (const [key, code] of Object.entries(currencyMap)) {
+                        if (str.includes(key)) return code;
+                    }
+                    return str.length === 3 ? str.toUpperCase() : null;
+                };
+
+                const fromCode = getCode(fromStr);
+                const toCode = getCode(toStr);
+
+                if (fromCode && toCode) {
+                    try {
+                        const res = await fetch(`https://api.exchangerate-api.com/v4/latest/${fromCode}`);
+                        const data = await res.json();
+                        const rate = data.rates[toCode];
+                        if (rate) {
+                            const result = (amount * rate).toFixed(2);
+                            return `
+                                <div style="background: #202124; border: 1px solid #5f6368; border-radius: 12px; padding: 20px; width: fit-content; margin: 10px auto;">
+                                    <div style="color: #9aa0a6; font-size: 14px; margin-bottom: 5px;">${amount} ${fromCode} =</div>
+                                    <div style="font-size: 32px; font-weight: bold; color: #e8eaed;">${result} ${toCode}</div>
+                                    <div style="color: #9aa0a6; font-size: 12px; margin-top: 10px;">1 ${fromCode} = ${rate} ${toCode}</div>
+                                </div>
+                            `;
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            // 9. اقتباس عشوائي
+            if (text.includes('اقتباس') || text.includes('حكمة') || text.includes('مقولة') || text.includes('quote')) {
+                const quotes = [
+                    "النجاح ليس نهائياً، والفشل ليس قاتلاً: الشجاعة لمواصلة الطريق هي ما يهم. - ونستون تشرشل",
+                    "لا تنتظر الفرصة، بل اصنعها.",
+                    "",
+                    "الرحلة التي تبلغ ألف ميل تبدأ بخطوة واحدة. - لاوتسو",
+                    "أفضل وقت لزراعة شجرة كان قبل 20 سنة. ثاني أفضل وقت هو الآن.",
+                    "السر في المضي قدماً هو البدء. - مارك توين ",
+                    "كن التغيير الذي تريد أن تراه في العالم. - غاندي",
+                    "لا تحكم على مستقبلك من ماضيك، فالأنبياء كان لهم ماضٍ، والمجرمون لهم مستقبل."
+                ];
+                return `<div style="border-right: 4px solid #8ab4f8; padding-right: 15px; background: rgba(138, 180, 248, 0.1); border-radius: 4px; padding: 20px; font-style: italic; font-size: 1.1em; margin: 10px 0;">"${quotes[Math.floor(Math.random() * quotes.length)]}"</div>`;
+            }
+
+            // 10. توليد كلمة مرور قوية
+            if (text.includes('كلمة سر') || text.includes('كلمة مرور') || text.includes('password') || text.includes('pass')) {
+                const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+                let password = "";
+                const length = 16;
+                const values = new Uint32Array(length);
+                window.crypto.getRandomValues(values);
+                for (let i = 0; i < length; i++) {
+                    password += chars[values[i] % chars.length];
+                }
+                return `
+                    <div style="background: #202124; border: 1px solid #5f6368; border-radius: 12px; padding: 20px; width: fit-content; margin: 10px auto; text-align: center;">
+                        <div style="color: #9aa0a6; font-size: 14px; margin-bottom: 10px;">🔐 كلمة مرور قوية مقترحة:</div>
+                        <div style="font-size: 22px; font-weight: bold; color: #4caf50; letter-spacing: 2px; font-family: monospace; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; user-select: all;">${password}</div>
+                    </div>
+                `;
+            }
+
+            return null; // لا يوجد رد محلي، انتقل للبحث
+        }
+
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            if (query === '') return;
+            
+            // تنظيف جملة البحث للحصول على نتائج دقيقة (حذف كلمات مثل "صور")
+            const imageKeywords = /^(صور|صورة|images|photos|خلفيات)\s+/i;
+            let searchTerm = query.replace(imageKeywords, '').trim();
+            // إصلاح: إذا كان البحث فارغاً بعد التنظيف (مثل كتابة "صور" فقط)، نستخدم الكلمة الأصلية
+            if (!searchTerm) searchTerm = query;
+
+            // 1. Add User Message
+            appendUserMessage(query);
+            searchInput.value = ''; // Clear input
+
+            // 2. Add Loading Skeleton
+            const skeletonId = appendSkeleton();
+
+            // --- 3. التحقق من الرد الذكي المحلي أولاً ---
+            // إذا كان حساباً أو محادثة، لا تبحث في ويكيبيديا
+            const localReply = await getLocalResponse(query);
+            if (localReply) {
+                // محاكاة تفكير بسيط (تأخير نصف ثانية)
+                setTimeout(() => {
+                    updateModelMessage(skeletonId, localReply);
+                }, 600);
+                return; // إيقاف الدالة هنا
+            }
+
+            // متغيرات لتخزين وعود الجلب (Promises)
+            let commonsPromise = null;
+            let searchPromise = null;
+
+            try {
+                // 4. بدء عمليات البحث بشكل متوازي (Non-blocking)
+                
+                // أ: بدء جلب الصور (في الخلفية)
+                // إذا كان وضع توفير البيانات مفعلاً، لا تقم بجلب الصور
+                if (!isDataSaver) {
+                    const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchTerm)}&gsrlimit=30&prop=pageimages&pithumbsize=500&format=json&origin=*`;
+                    commonsPromise = fetch(commonsUrl).then(r => r.json());
+                } else {
+                    commonsPromise = Promise.resolve({}); // إرجاع نتيجة فارغة فوراً
+                }
+
+                // ب: بدء جلب النص (الأولوية)
+                const searchUrl = `https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchTerm)}&format=json&origin=*`;
+                searchPromise = fetch(searchUrl).then(r => r.json());
+
+                // 4. معالجة النص أولاً (لأنه الأسرع والأهم للمستخدم)
+                const searchData = await searchPromise;
+
+                if (!searchData.query || !searchData.query.search || searchData.query.search.length === 0) {
+                    // معالجة ذكية للأسئلة التي ليس لها نتائج (الأسئلة الغريبة جداً)
+                    if (query.match(/^(هل|ماذا|لماذا|كيف|لو|أين|متى)/)) {
+                        const genericAnswers = [
+                            "هذا سؤال مثير للتفكير! الإجابة قد تكون معقدة وتعتمد على وجهات نظر مختلفة.",
+                            "لم أجد مقالاً مباشراً حول هذا في موسوعتي، لكنه يبدو سؤالاً فلسفياً أو افتراضياً عميقاً.",
+                            "سؤال ذكي! ربما لا توجد إجابة قاطعة له في المصادر التقليدية.",
+                            "يبدو أن هذا السؤال يتجاوز الحقائق المسجلة، قد يكون لغزاً أو أمراً شخصياً."
+                        ];
+                        updateModelMessage(skeletonId, genericAnswers[Math.floor(Math.random() * genericAnswers.length)] + `<br><br>يمكنك محاولة <a href="https://www.google.com/search?q=${encodeURIComponent(query)}" target="_blank">البحث في Google</a> للمزيد.`);
+                    } else {
+                        updateModelMessage(skeletonId, `لم أعثر على نتائج لـ "${searchTerm}". حاولي صياغة البحث بشكل مختلف.`, true);
+                    }
+                    return;
+                }
+
+                const pageTitle = searchData.query.search[0].title;
+
+                // 5. جلب محتوى المقال
+                const contentUrl = `https://ar.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=text&formatversion=2&format=json&origin=*`;
+                const contentResponse = await fetch(contentUrl);
+                const contentData = await contentResponse.json();
+
+                if (contentData.error) {
+                    updateModelMessage(skeletonId, 'عذراً، واجهت مشكلة في قراءة تفاصيل هذا الموضوع.', true);
+                    return;
+                }
+
+                // 6. تجهيز وعرض النص فوراً (مع مكان محجوز للصور)
+                let cleanHtml = contentData.parse.text;
+                
+                // Fix protocol-relative URLs (handle local file execution)
+                cleanHtml = cleanHtml.replace(/src="\/\//g, 'src="https://');
+
+                // إذا كان وضع توفير البيانات مفعلاً، احذف جميع الصور من النص أيضاً
+                if (isDataSaver) {
+                    cleanHtml = cleanHtml.replace(/<img[^>]*>/g, '');
+                }
+
+                // --- بناء الهيكل المنظم (حاويات منفصلة) ---
+                let finalContent = '<div class="result-section">';
+                
+                // 1. حاوية الصور (Placeholder مخفي يتم تعبئته لاحقاً)
+                // نستخدم معرف فريد (images-box-SkeletonID) للوصول إليه لاحقاً
+                finalContent += `<div id="images-box-${skeletonId}" style="display:none;"></div>`;
+                
+                // 2. حاوية النصوص
+                finalContent += `<div class="text-container">`;
+                finalContent += `<div class="section-label"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm320-520v-200H240v640h480v-440H560Z"/></svg> المعلومات والمقالات</div>`;
+                finalContent += cleanHtml;
+                finalContent += `</div></div>`; // إغلاق الحاوية الرئيسية
+
+                updateModelMessage(skeletonId, finalContent);
+                
+                // --- Post-Render: Attach Events for Interactivity ---
+                const messageDiv = document.getElementById(skeletonId);
+                
+                // 1. Intercept Internal Links
+                const links = messageDiv.querySelectorAll('.wiki-content a');
+                links.forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        const href = link.getAttribute('href');
+                        // If it's a Wikipedia internal link
+                        if (href && href.startsWith('/wiki/')) {
+                            e.preventDefault(); // Stop navigation
+                            const title = decodeURIComponent(href.replace('/wiki/', '')).replace(/_/g, ' ');
+                            searchInput.value = title; // Set input to title
+                            performSearch(); // Trigger search
+                        }
+                    });
+                });
+
+                // 7. معالجة الصور الآن (بشكل غير متزامن)
+                // لن ننتظر الصور لعرض النص، بل سنعرضها عندما تصل
+                commonsPromise.then(commonsData => {
+                    let allImages = [];
+                    if (commonsData.query && commonsData.query.pages) {
+                        const pages = Object.values(commonsData.query.pages);
+                        allImages = pages
+                            .filter(page => page.thumbnail && page.thumbnail.source)
+                            .map(page => page.thumbnail.source);
+                    }
+
+                    if (allImages.length > 0) {
+                        const imagesBox = document.getElementById(`images-box-${skeletonId}`);
+                        if (imagesBox) {
+                            let imgHtml = `<div class="images-container">`;
+                            imgHtml += `<div class="section-label"><svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm40-80h480L570-480 450-320l-90-120-120 160Zm-40 80v-560 560Z"/></svg> معرض الصور</div>`;
+                            imgHtml += `<div class="image-grid">`;
+                            allImages.forEach(src => {
+                                imgHtml += `<img src="${src}" loading="lazy" referrerpolicy="no-referrer" alt="${searchTerm.replace(/"/g, '&quot;')}">`;
+                            });
+                            imgHtml += `</div>`;
+                            imgHtml += `
+                                <div style="text-align: center; margin-top: 20px;">
+                                    <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(searchTerm)}" target="_blank" class="google-link-btn">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                                        المزيد من الصور على Google
+                                    </a>
+                                </div>
+                            `;
+                            imgHtml += `</div>`;
+                            
+                            imagesBox.innerHTML = imgHtml;
+                            imagesBox.style.display = 'block'; // إظهار الصندوق
+
+                            // تفعيل الـ Lightbox للصور الجديدة
+                            const newImages = imagesBox.querySelectorAll('img');
+                            newImages.forEach(img => {
+                                img.addEventListener('click', (e) => {
+                                    e.stopPropagation();
+                                    let src = img.src;
+                                    if (src.includes('/thumb/')) {
+                                        src = src.replace(/\/thumb(\/.*\/.*?)\/.*$/, '$1');
+                                    }
+                                    modalImg.src = src;
+                                    modal.classList.add('active');
+                                });
+                            });
+                        }
+                    }
+                }).catch(err => console.error('Error fetching images:', err));
+
+            } catch (error) {
+                console.error('Error fetching from Wikipedia:', error);
+                updateModelMessage(skeletonId, 'حدث خطأ في الاتصال. يرجى التحقق من الإنترنت.', true);
+            }
+        }
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                performSearch();
+            }
+        });
+
+        sendBtn.addEventListener('click', performSearch);
+    </script>
+</body>
+</html>
